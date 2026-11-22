@@ -1,5 +1,5 @@
 """Класс-анализатор метеоданных."""
-from typing import Callable, Iterable, List
+from typing import Callable, Dict, Iterable, List
 class WeatherReport:
     """Хранит данные и историю применённых преобразователей."""
     def __init__(self, data: Iterable[float]) -> None:
@@ -23,3 +23,14 @@ class WeatherReport:
     def history(self) -> List[str]:
         """Возвращает копию списка применённых преобразователей."""
         return list(self._history)
+def calculate_stats(data: List[float]) -> Dict[str, float]:
+    """Возвращает сводную статистику по показаниям."""
+    if not data:
+        return {"count": 0}
+    return {
+        "count": len(data),
+        "min": min(data),
+        "max": max(data),
+        "mean": sum(data) / len(data),
+        "unique": len(set(data)),
+    }
