@@ -1,6 +1,10 @@
 ![Python](https://img.shields.io/badge/python-3.9%2B-blue)
 ![License](https://img.shields.io/badge/license-MIT-green)
-Репозиторий: https://github.com/<твой-ник>/weather-cli
+Репозиторий: https://github.com/MDLuffy-999/weather-cli
+
+## weather-cli
+Консольная утилита для обработки показаний метеостанции: фильтрует осадки, нормализует давление, переводит температуру в Фаренгейты и считает сводную статистику. 
+Построена на коде лабораторной работы № 8 (фабрики-замыкания, декораторы, класс-анализатор, класс-конвейер).
 
 ## Вариант ЛР 8 и предметная область
 
@@ -9,8 +13,8 @@
 
 ## Формат входных данных
 
-Формат `.txt` (по одному числу в строке), потому что данные представляют собой
-плоский список чисел без дополнительных полей.
+Использован формат .txt: показания метеостанции это обычный список чисел list[float], 
+поэтому структура JSON не нужна, а файл удобно читать и править вручную.
 
 Пример `data/input.txt`:
 
@@ -49,7 +53,7 @@ weather-cli/
 Python 3.9 или новее. Внешних зависимостей нет.
 
 ```bash
-git clone https://github.com/<твой-ник>/weather-cli.git
+git clone https://github.com/MDLuffy-999/weather-cli.git
 cd weather-cli
 ```
 
@@ -86,6 +90,67 @@ python main.py -i data/input.txt -m stats
 ```bash
 python -m unittest discover -s tests -t . -v
 ```
+
+## История Git
+* c49e8d1 test: fix test imports and closure independence check
+* bbef73f docs: add README with usage examples and argument reference
+*   ac683b3 merge: feature/cli into main
+|\  
+| * dc2156e docs: add usage examples script
+| * 438636c feat: implement file IO with pathlib and error handling
+| * dbeddf2 feat: add step callback to WeatherPipeline for logging
+| * c2fed13 chore: add sample input data
+| * 3523b57 feat: add CLI interface with argparse
+| * 4bbb264 feat: add calculate_stats for stats mode
+|/  
+*   2837797 merge: feature/refactoring into main
+|\  
+| * 1cf731e test: add smoke tests for factories and pipeline
+| * 4242ec4 refactor: split LR8 code into modular package
+|/  
+* f2638c1 chore: initialize project with gitignore and license
+
+## Результаты тестов
+test_call_updates_data_and_history (tests.test_analyzers.TestWeatherReport.test_call_updates_data_and_history) ... ok
+test_len_and_str (tests.test_analyzers.TestWeatherReport.test_len_and_str) ... ok
+test_count_calls (tests.test_decorators.TestDecorators.test_count_calls) ... ok
+test_log_calls_keeps_name_and_result (tests.test_decorators.TestDecorators.test_log_calls_keeps_name_and_result) ... [LOG] Вызов 'add' с аргументами (1, 2)
+[LOG] Результат: 3
+ok
+test_retry_raises_last_error (tests.test_decorators.TestDecorators.test_retry_raises_last_error) ... ok
+test_retry_succeeds (tests.test_decorators.TestDecorators.test_retry_succeeds) ... ok
+test_celsius_to_fahrenheit (tests.test_factories.TestFactories.test_celsius_to_fahrenheit) ... ok
+test_empty_input (tests.test_factories.TestFactories.test_empty_input) ... ok
+test_independent_closures (tests.test_factories.TestFactories.test_independent_closures) ... ok
+test_pipeline_order (tests.test_factories.TestFactories.test_pipeline_order) ... ok
+test_rainfall_filter (tests.test_factories.TestFactories.test_rainfall_filter) ... ok
+test_len_and_iter (tests.test_pipeline.TestWeatherPipeline.test_len_and_iter) ... ok
+test_on_step_called_for_each_transformer (tests.test_pipeline.TestWeatherPipeline.test_on_step_called_for_each_transformer) ... ok
+test_process (tests.test_pipeline.TestWeatherPipeline.test_process) ... ok
+
+----------------------------------------------------------------------
+Ran 14 tests in 0.001s
+
+OK
+
+## Негативные сценарии
+| Сценарий | Команда | Сообщение | Код выхода |
+|---|---|---|---|
+|Успех|python main.py -i data/input.txt -o data/output.txt --min-rainfall 5|Результат сохранён|0|
+|Нет файла|python main.py -i missing.txt|Ошибка: Файл не найден: missing.txt|1|
+|Папка вместо файла|python main.py -i data/|Ошибка: Указана папка, а не файл: data|1|
+|Пустой файл|python main.py -i data/empty.txt|Предупреждение: входной файл пустой|0|
+|Неверный формат|python main.py -i data/broken.txt|Ошибка: Неверный формат файла data\broken.txt: строка 1: 'abc' не является числом|3|
+|Нет прав на запись|python main.py -i data/input.txt -o data/readonly.txt --min-rainfall 5|Ошибка: Нет прав на запись: data\readonly.txt|2|
+
+## Пример data/app.log
+[2026-11-29 14:50:26] [INFO] Запуск weather-cli v1.0.0
+[2026-11-29 14:50:26] [INFO] Аргументы: {'input': 'data/input.txt', 'output': 'data/output.txt', 'mode': 'process', 'verbose': False, 'min_rainfall': 5.0, 'pressure_reference': None, 'to_fahrenheit': True}
+[2026-11-29 14:50:26] [INFO] Загружен файл: data\input.txt (5 значений)
+[2026-11-29 14:50:26] [INFO] Применём шаг 1: rainfall_filter(min_mm=5.0), значений после: 3
+[2026-11-29 14:50:26] [INFO] Применём шаг 2: celsius_to_fahrenheit, значений после: 3
+[2026-11-29 14:50:26] [INFO] Результат сохранён: data\output.txt (3 значений)
+[2026-11-29 14:50:26] [INFO] Завершение работы
 
 ## Автор
 
