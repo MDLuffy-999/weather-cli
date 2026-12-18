@@ -1,6 +1,7 @@
 """Точка входа weather-cli: консольная обработка показаний метеостанции."""
 import argparse
 import sys
+import logging
 from datetime import datetime
 from pathlib import Path
 from typing import List
@@ -13,26 +14,18 @@ from weathercli.factories import (
     create_pressure_normalizer,
     create_rainfall_filter,
 )
+from weathercli.logger import LOGGER_NAME, setup_logging
 LOG_PATH = ROOT / "data" / "app.log"
 EXIT_OK = 0
 EXIT_INPUT_ERROR = 1
 EXIT_WRITE_ERROR = 2
 EXIT_FORMAT_ERROR = 3
+logger = logging.getLogger(LOGGER_NAME)
 class DataFormatError(Exception):
     """Входной файл имеет неверный формат."""
-def write_log(level: str, message: str) -> None:
-    """Дописывает строку в журнал: [дата время] [УРОВЕНЬ] сообщение."""
-    stamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-    try:
-        LOG_PATH.parent.mkdir(parents=True, exist_ok=True)
-        with LOG_PATH.open("a", encoding="utf-8") as log_file:
-            log_file.write(f"[{stamp}] [{level}] {message}\n")
-    except OSError as error:
-        print(f"Не удалось записать журнал: {error}", file=sys.stderr)
 def fail(message: str, code: int) -> int:
-    """Выводит ошибку, пишет её в журнал и возвращает код выхода."""
-    print(f"Ошибка: {message}", file=sys.stderr)
-    write_log("ERROR", message)
+    """Логирует ошибку и возвращает код выхода."""
+    logger.error(message)
     return code
 def parse_args() -> argparse.Namespace:
     """Разбирает аргументы командной строки."""
@@ -101,40 +94,34 @@ def build_transformers(args: argparse.Namespace) -> list:
     if args.to_fahrenheit:
         transformers.append(create_celsius_to_fahrenheit())
     return transformers
-def log_step(step: int, name: str, result: List[float]) -> None:
-    """Пишет в журнал применённый шаг конвейера и объём данных после него."""
-    write_log("INFO", f"Применём шаг {step}: {name}, значений после: {len(result)}")
 def mode_process(data: List[float], args: argparse.Namespace) -> List[float]:
     """Прогоняет данные через конвейер."""
     transformers = build_transformers(args)
     if not transformers:
-        print("Предупреждение: фильтры не заданы, данные возвращены без изменений")
-        write_log("WARNING", "Фильтры не заданы, данные без изменений")
+        logger.warning("Фильтры не заданы, данные возвращены без изменений")
         return data
-    pipeline = WeatherPipeline(transformers, verbose=args.verbose, on_step=log_step)
-    return pipeline.process(data)
-def mode_analyze(data: List[float], args: argparse.Namespace) -> List[float]:
+    return WeatherPipeline(transformers).process(data)
+def mode_analyze(data: List[float], argse: argparse.Namespace) -> List[float]:
     """Применяет преобразователи через анализатор, показывает историю."""
     report = WeatherReport(data)
     for transformer in build_transformers(args):
         report(transformer)
-        write_log("INFO", f"Применён {report.history()[-1]}, "
-                          f"значений после: {len(report)}")
+        logging.debug(f"Применён {report.history()[-1]}, значений после: {len(report)}")
     print("История операций:", report.history())
     print("Размер данных:", len(report))
-    if args.verbose:
-        print(report)
+    logging.debug(str(report))
     return report.data
 def mode_stats(data: List[float]) -> None:
     """Выводит сводную статистику."""
     for name, value in calculate_stats(data).items():
         print(f"{name}: {value}")
-    write_log("INFO", "Статистика рассчитана")
+    logger.debug("Статистика рассчитана")
 def main() -> int:
     """Связывает все части и возвращает код выхода."""
     args = parse_args()
-    write_log("INFO", f"Запуск weather-cli v{__version__}")
-    write_log("INFO", f"Аргументы: {vars(args)}")
+    setup_logging(LOG_PATH, args.verbose)
+    logger.info(f"Запуск weather-cli v{__version__}")
+    logger.debug(f"Аргументы: {vars(args)}")
     input_path = Path(args.input)
     output_path = Path(args.output)
     try:
@@ -149,15 +136,12 @@ def main() -> int:
     except OSError as error:
         return fail(f"Не удалось прочитать файл {input_path}: {error}",
                     EXIT_INPUT_ERROR)
-    write_log("INFO", f"Загружен файл: {input_path} ({len(data)} значений)")
-    if args.verbose:
-        print(f"Загружено значений: {len(data)}")
+    logger.info(f"Загружен файл: {input_path} ({len(data)} значений)")
     if not data:
-        print("Предупреждение: входной файл пустой")
-        write_log("WARNING", f"Входной файл пустой: {input_path}")
+        logger.warning(f"Входной файл пустой")
     if args.mode == "stats":
         mode_stats(data)
-        write_log("INFO", "Завершение работы")
+        logging.info("Завершение работы")
         return EXIT_OK
     handlers = {"process": mode_process, "analyze": mode_analyze}
     result = handlers[args.mode](data, args)
@@ -168,9 +152,8 @@ def main() -> int:
     except OSError as error:
         return fail(f"Не удалось записать файл {output_path}: {error}",
                     EXIT_WRITE_ERROR)
-    write_log("INFO", f"Результат сохранён: {output_path} ({len(result)} значений)")
-    print(f"Результат сохранён: {output_path}")
-    write_log("INFO", "Завершение работы")
+    logger.info(f"Результат сохранён: {output_path} ({len(result)} значений)")
+    logger.info("INFO", "Завершение работы")
     return EXIT_OK
 if __name__ == "__main__":
     sys.exit(main())
