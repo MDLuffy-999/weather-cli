@@ -14,6 +14,13 @@ class TestDecorators(unittest.TestCase):
             return a + b
         self.assertEqual(add(1, 2), 3)
         self.assertEqual(add.__name__, "add")
+    def test_log_calls_writes_debug(self):
+        @log_calls
+        def add(a, b):
+            return a + b
+        with self.assertLogs("weathercli.decorators.tools", level="DEBUG") as captured:
+            add(1, 2)
+        self.assertEqual(len(captured.records), 2)
     def test_retry_succeeds(self):
         calls=[]
         @retry(times=3)

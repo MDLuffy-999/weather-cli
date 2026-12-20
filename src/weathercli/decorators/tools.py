@@ -1,16 +1,18 @@
 """Декораторы: логирование, подсчёт вызовов, повтор при ошибке."""
 import functools
+import logging
 from typing import Any, Callable
+logger = logging.getLogger(__name__)
 def log_calls(func: Callable[..., Any]) -> Callable[..., Any]:
     """Печатает аргументы и результат каждого вызова."""
     @functools.wraps(func)
     def wrapper(*args: Any, **kwargs: Any) -> Any:
         if kwargs:
-            print(f"[LOG] Вызов '{func.__name__}' с аргументами {args} и {kwargs}")
+            logger.debug(f"[LOG] Вызов '{func.__name__}' с аргументами {args} и {kwargs}")
         else:
-            print(f"[LOG] Вызов '{func.__name__}' с аргументами {args}")
+            logger.debug(f"[LOG] Вызов '{func.__name__}' с аргументами {args}")
         result = func(*args, **kwargs)
-        print(f"[LOG] Результат: {result}")
+        logger.debug(f"[LOG] Результат: {result}")
         return result
     return wrapper
 def count_calls(func: Callable[..., Any]) -> Callable[..., Any]:

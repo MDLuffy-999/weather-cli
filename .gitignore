@@ -12,3 +12,9 @@ __pycache__/
 #Результаты работы программы (не коммитятся)
 data/output.txt
 data/app.log
+
+#Профилирование
+*.prof
+*.out
+profile_*.txt
+data/big.txt
