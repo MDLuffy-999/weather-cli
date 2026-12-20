@@ -7,12 +7,10 @@
 Построена на коде лабораторной работы № 8 (фабрики-замыкания, декораторы, класс-анализатор, класс-конвейер).
 
 ## Вариант ЛР 8 и предметная область
-
 Вариант **Closure_4**. Предметная область: показания метеостанции
 (осадки, давление, температура). Тип данных на входе: `list[float]`.
 
 ## Формат входных данных
-
 Использован формат .txt: показания метеостанции это обычный список чисел list[float], 
 поэтому структура JSON не нужна, а файл удобно читать и править вручную.
 
@@ -27,29 +25,34 @@
 ```
 
 ## Структура проекта
-
+```
 ```
 weather-cli/
 ├── README.md
+├── REPORT_DEBUGGING.md
+├── REPORT_PROFILING.md
 ├── LICENSE
 ├── requirements.txt
 ├── .gitignore
 ├── main.py
 ├── data/
 │   └── input.txt
+├── debug/
+│   └── buggy_closure_4.py      # исправленный «багнутый» скрипт
 ├── src/weathercli/
 │   ├── __init__.py
-│   ├── factories/      # фабрики-замыкания (Задание 1)
-│   ├── decorators/     # декораторы (Задание 2)
-│   ├── analyzers/      # WeatherReport, calculate_stats (Задание 3)
-│   └── pipeline/       # WeatherPipeline (Задание 4)
+│   ├── logger.py               # настройка логирования
+│   ├── factories/
+│   ├── decorators/
+│   ├── analyzers/
+│   └── pipeline/
 ├── tests/
 └── examples/
     └── demo_usage.sh
 ```
+```
 
 ## Установка и требования
-
 Python 3.9 или новее. Внешних зависимостей нет.
 
 ```bash
@@ -58,23 +61,22 @@ cd weather-cli
 ```
 
 ## Примеры запуска
-
 ```bash
 python main.py --help
 python main.py -i data/input.txt -m process --min-rainfall 5 -v
 python main.py -i data/input.txt -m process --min-rainfall 5 --pressure-reference 10 --to-fahrenheit
 python main.py -i data/input.txt -m analyze --to-fahrenheit
 python main.py -i data/input.txt -m stats
+python main.py -i data/input.txt -m process --min-rainfall 5 -v
 ```
 
 ## Аргументы CLI
-
 | Аргумент | Короткий | Тип | По умолчанию | Описание |
 |---|---|---|---|---|
 | `--input` | `-i` | str | обязательный | путь к входному файлу |
 | `--output` | `-o` | str | `data/output.txt` | путь к выходному файлу |
 | `--mode` | `-m` | process / analyze / stats | `process` | режим работы |
-| `--verbose` | `-v` | флаг | выключен | подробный вывод шагов |
+| `--verbose` | `-v` | флаг | выключен | уровень DEBUG в консоли (подробные сообщения) |
 | `--min-rainfall` | | float | нет | оставить осадки не меньше N мм |
 | `--pressure-reference` | | float | нет | вычесть опорное давление |
 | `--to-fahrenheit` | | флаг | выключен | перевести из Цельсия в Фаренгейты |
@@ -86,7 +88,6 @@ python main.py -i data/input.txt -m stats
 2 ошибка записи, 3 неверный формат файла.
 
 ## Запуск тестов
-
 ```bash
 python -m unittest discover -s tests -t . -v
 ```
@@ -152,6 +153,77 @@ OK
 [2026-11-29 14:50:26] [INFO] Результат сохранён: data\output.txt (3 значений)
 [2026-11-29 14:50:26] [INFO] Завершение работы
 
-## Автор
+## Логирование
+Логирование выполнено через модуль `logging` (настройка в
+`src/weathercli/logger.py`, функция `setup_logging(log_file, verbose)`).
+Сообщения пишутся **одновременно** в консоль и в файл `data/app.log`
+(режим дозаписи). Формат строки: `[YYYY-MM-DD HH:MM:SS] [УРОВЕНЬ] сообщение`.
 
+| Уровень | Что записывается |
+|---|---|
+| DEBUG | аргументы запуска, каждый шаг конвейера (имя и объём данных после него), вызовы декораторов |
+| INFO | запуск программы, загрузка файла, сохранение результата, завершение |
+| WARNING | пустой входной файл, не заданы фильтры |
+| ERROR | файл не найден, неверный формат, нет прав на запись |
+
+Флаг `--verbose` (`-v`) переключает уровень консоли: без него видны INFO,
+WARNING и ERROR, с ним ещё и DEBUG. В файл `data/app.log` всегда пишутся все
+уровни. Служебные сообщения идут в поток ошибок (stderr), а результат
+(история операций, статистика) выводится в обычный поток (stdout).
+
+```bash
+python main.py -i data/input.txt --min-rainfall 5          # INFO и выше
+python main.py -i data/input.txt --min-rainfall 5 -v       # плюс DEBUG
+tail -n 20 data/app.log                                    # просмотр журнала
+```
+
+Пример журнала:
+
+```
+[2026-12-20 16:38:01] [INFO] Запуск weather-cli v1.0.0
+[2026-12-20 16:38:01] [DEBUG] Шаг 1: rainfall_filter(min_mm=5.0), значений после: 3
+[2026-12-20 16:38:01] [INFO] Результат сохранён: data/output.txt (3 значений)
+```
+
+## Отладка
+Отладка выполнялась в VS Code (расширение Python):
+
+1. Поставить точку останова: `F9` на строке или клик слева от номера строки.
+2. Запустить отладку: `F5` (Debug Python File).
+3. Идти по коду: `F10` (шаг через строку), `F11` (зайти в функцию),
+   `Shift+F11` (выйти из функции), `F5` (до следующей точки), `Shift+F5` (стоп).
+4. Значения смотреть в панелях Variables и Watch.
+
+Запасной вариант: отладчик `pdb` (`import pdb; pdb.set_trace()`).
+
+Багнутый скрипт для варианта Closure_4 лежит в `debug/buggy_closure_4.py`
+(исправленная версия). Запуск: `python debug/buggy_closure_4.py`.
+Найденные баги и способ их поиска: [REPORT_DEBUGGING.md](REPORT_DEBUGGING.md).
+
+## Профилирование
+Профилирование выполнялось на файле из 200 000 значений.
+
+```bash
+# тестовый файл (не хранится в репозитории)
+python -c "import random; print('\n'.join(str(round(random.uniform(0, 30), 2)) for _ in range(200000)))" > data/big.txt
+
+# cProfile: сводка по функциям
+python -m cProfile -s cumulative main.py -i data/big.txt --mode process --min-rainfall 5
+
+# cProfile: сохранить профиль и вывести топ-10 по собственному времени
+python -m cProfile -o profile_process.prof main.py -i data/big.txt --mode process --min-rainfall 5
+python -c "import pstats; pstats.Stats('profile_process.prof').strip_dirs().sort_stats('tottime').print_stats(10)"
+
+# timeit: время работы фильтра осадков на 100 000 значений
+PYTHONPATH=src python -m timeit -s "from weathercli.factories import create_rainfall_filter; f = create_rainfall_filter(5); data = [float(i % 30) for i in range(100000)]" "f(data)"
+
+# сравнение режимов
+time python main.py -i data/big.txt --mode process --min-rainfall 5
+time python main.py -i data/big.txt --mode stats
+```
+
+Файлы профилирования (`*.prof`, `*.out`, `profile_*.txt`) исключены через
+`.gitignore`. Результаты и рекомендации: [REPORT_PROFILING.md](REPORT_PROFILING.md).
+
+## Автор
 Мазунин Роман, группа ИТ-4
