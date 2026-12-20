@@ -101,7 +101,7 @@ def mode_process(data: List[float], args: argparse.Namespace) -> List[float]:
         logger.warning("Фильтры не заданы, данные возвращены без изменений")
         return data
     return WeatherPipeline(transformers).process(data)
-def mode_analyze(data: List[float], argse: argparse.Namespace) -> List[float]:
+def mode_analyze(data: List[float], args: argparse.Namespace) -> List[float]:
     """Применяет преобразователи через анализатор, показывает историю."""
     report = WeatherReport(data)
     for transformer in build_transformers(args):
