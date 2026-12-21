@@ -106,10 +106,10 @@ def mode_analyze(data: List[float], args: argparse.Namespace) -> List[float]:
     report = WeatherReport(data)
     for transformer in build_transformers(args):
         report(transformer)
-        logging.debug(f"Применён {report.history()[-1]}, значений после: {len(report)}")
+        logger.debug(f"Применён {report.history()[-1]}, значений после: {len(report)}")
     print("История операций:", report.history())
     print("Размер данных:", len(report))
-    logging.debug(str(report))
+    logger.debug(str(report))
     return report.data
 def mode_stats(data: List[float]) -> None:
     """Выводит сводную статистику."""
@@ -141,7 +141,7 @@ def main() -> int:
         logger.warning(f"Входной файл пустой")
     if args.mode == "stats":
         mode_stats(data)
-        logging.info("Завершение работы")
+        logger.info("Завершение работы")
         return EXIT_OK
     handlers = {"process": mode_process, "analyze": mode_analyze}
     result = handlers[args.mode](data, args)
@@ -153,7 +153,7 @@ def main() -> int:
         return fail(f"Не удалось записать файл {output_path}: {error}",
                     EXIT_WRITE_ERROR)
     logger.info(f"Результат сохранён: {output_path} ({len(result)} значений)")
-    logger.info("INFO", "Завершение работы")
+    logger.info("Завершение работы")
     return EXIT_OK
 if __name__ == "__main__":
     sys.exit(main())
